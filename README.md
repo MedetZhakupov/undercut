@@ -18,7 +18,7 @@ Undercut is unofficial. It is not associated in any way with the Formula 1 compa
 |---------|---------|
 | Desktop | `./gradlew :composeApp:run` |
 | Android | `./gradlew :composeApp:installDebug` |
-| iOS     | Create an iOS app in Xcode (or start from the KMP wizard's `iosApp`), replace its Swift files with the one in `iosApp/iosApp`, and add a Run Script build phase: `cd "$SRCROOT/.." && ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode`. |
+| iOS     | Open `iosApp/iosApp.xcodeproj` in Xcode 26 or later, choose your team under Signing & Capabilities, and run. If Apple says `app.undercut` is taken, change it in `iosApp/Configuration/Config.xcconfig`. |
 
 The versions in `gradle/libs.versions.toml` are a set known to work together. To move to newer ones, take the whole set from the KMP wizard at once.
 
@@ -26,7 +26,7 @@ The versions in `gradle/libs.versions.toml` are a set known to work together. To
 
 | What | Source | Terms |
 |------|--------|-------|
-| Calendar, results, sprint results, standings | Jolpica (`api.jolpi.ca/ergast/f1`), the Ergast successor | CC BY-NC-SA 4.0, non-commercial only. Run by volunteers and rate-limited: `Api.download()` spaces calls 300 ms apart and backs off on 429. |
+| Calendar, results, sprint results, standings | Jolpica (`api.jolpi.ca/ergast/f1`), the Ergast successor | CC BY-NC-SA 4.0, non-commercial only. Run by volunteers and rate-limited: `Api.download()` spaces calls 350 ms apart and backs off on 429. |
 | Team colours, car numbers, laps, tyre stints, car speed | OpenF1 (`api.openf1.org/v1`) | CC BY-NC-SA 4.0, non-commercial only. Historical data from 2023 needs no key. Live timing needs their paid plan, so the app replays finished races instead: any round from 2023 on. |
 | Circuit outlines | `bacinger/f1-circuits` GeoJSON, MIT licence | Converted to `composeResources/files/circuits.json`: 128 points per circuit, all drawn in the same direction so any two blend smoothly. Each round is matched to the nearest outline by coordinates. |
 | Font | Archivo and Archivo Italic variable fonts, SIL Open Font License | `composeResources/font`, with OFL.txt beside it. |
@@ -75,4 +75,6 @@ composeApp/src/commonMain/kotlin/app/undercut/
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). Race data, circuit outlines and fonts keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
+The code is under the [MIT licence](LICENSE). Race data, circuit outlines and fonts keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md). The app shows the full licence texts under About.
+
+What the app does with personal data is in the [privacy policy](PRIVACY.md).

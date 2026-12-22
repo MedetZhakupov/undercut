@@ -1,0 +1,6 @@
+// Your Apple developer team ID. Setting the team in Xcode under Signing & Capabilities works too.
+TEAM_ID =
+PRODUCT_NAME = Undercut
+PRODUCT_BUNDLE_IDENTIFIER = app.undercut
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 1
