@@ -7,6 +7,9 @@ import java.io.File
 @Composable
 actual fun systemReduceMotion(): Boolean = System.getenv("UNDERCUT_REDUCE_MOTION") == "1"
 
+@Composable
+actual fun OnBack(enabled: Boolean, action: () -> Unit) {}
+
 actual fun platformStore(): Store = object : Store {
     private val dir = File(System.getProperty("user.home"), ".undercut").apply { mkdirs() }
     override fun read(name: String) = File(dir, name).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }

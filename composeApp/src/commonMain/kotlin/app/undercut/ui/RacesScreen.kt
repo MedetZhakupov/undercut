@@ -70,6 +70,7 @@ fun RacesScreen(
     model: AppModel,
     onWeekend: () -> Unit,
     onWatch: (Round, Offset) -> Unit,
+    onAbout: () -> Unit,
 ) {
     val rounds = season.rounds
     val still = LocalReduceMotion.current
@@ -101,7 +102,12 @@ fun RacesScreen(
         val near = rounds[p.roundToInt().coerceIn(0, rounds.lastIndex)]
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                T("Undercut", Type.Wordmark, ink)
+                Press(Modifier.height(48.dp), label = "About Undercut", enabled = visible, onClick = { onAbout() }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        T("Undercut", Type.Wordmark, ink)
+                        InfoMark(ink)
+                    }
+                }
                 Guard(model.prefs.guard, ink, field, visible) { model.toggleGuard() }
             }
             T("Round ${near.number} of ${rounds.size}, ${weekendDates(near.slots.first().start, near.raceStart)}", Type.Data, ink, size = 15.sp, maxLines = 1)

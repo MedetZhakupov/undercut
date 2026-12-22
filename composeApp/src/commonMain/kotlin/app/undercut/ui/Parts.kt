@@ -117,6 +117,15 @@ fun Cross(color: Color, modifier: Modifier = Modifier.size(20.dp)) = Canvas(modi
     drawLine(color, Offset(s * .85f, s * .15f), Offset(s * .15f, s * .85f), s * .15f, StrokeCap.Round)
 }
 
+/** A ringed "i": there's more to read here. */
+@Composable
+fun InfoMark(color: Color, modifier: Modifier = Modifier.size(18.dp)) = Canvas(modifier) {
+    val s = size.width
+    drawCircle(color, s * .44f, style = Stroke(s * .1f))
+    drawCircle(color, s * .07f, Offset(s * .5f, s * .3f))
+    drawLine(color, Offset(s * .5f, s * .46f), Offset(s * .5f, s * .72f), s * .12f, StrokeCap.Round)
+}
+
 @Composable
 fun PlayPause(playing: Boolean, color: Color, modifier: Modifier = Modifier.size(20.dp)) = Canvas(modifier) {
     val s = size.width

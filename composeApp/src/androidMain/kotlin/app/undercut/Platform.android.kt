@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -28,6 +29,9 @@ actual fun systemReduceMotion(): Boolean {
     val ctx = LocalContext.current
     return remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }
+
+@Composable
+actual fun OnBack(enabled: Boolean, action: () -> Unit) = BackHandler(enabled, action)
 
 actual fun platformStore(): Store = object : Store {
     private val dir = File(AndroidApp.context.filesDir, "undercut").apply { mkdirs() }

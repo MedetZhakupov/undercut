@@ -32,6 +32,7 @@ import app.undercut.data.Circuits
 import app.undercut.data.Round
 import app.undercut.data.RoundState
 import app.undercut.data.Season
+import app.undercut.ui.AboutScreen
 import app.undercut.ui.CircuitStage
 import app.undercut.ui.DriverScreen
 import app.undercut.ui.Ink
@@ -89,6 +90,7 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
     var tab by remember { mutableStateOf(Tab.Races) }
     var weekend by remember { mutableStateOf(false) }
     var board by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     var driver by remember { mutableStateOf<Pair<String, Offset>?>(null) }
     var origin by remember { mutableStateOf(Offset.Unspecified) }
     var marker by remember { mutableStateOf<Float?>(null) }
@@ -192,7 +194,7 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
 
         RacesScreen(
             visible = tab == Tab.Races && !weekend, season = season, pager = pager, model = model,
-            onWeekend = { weekend = true }, onWatch = { r, at -> watch(r, at) },
+            onWeekend = { weekend = true }, onWatch = { r, at -> watch(r, at) }, onAbout = { about = true },
         )
         WeekendSheet(
             open = weekend && tab == Tab.Races, round = current, season = season, model = model,
@@ -208,12 +210,21 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
             onDriver = { id, at -> driver = id to at },
         )
         TabBar(
-            tab = tab, hidden = weekend || driver != null, light = tab != Tab.Races,
+            tab = tab, hidden = weekend || about || driver != null, light = tab != Tab.Races,
             onSelect = { t, at -> goTo(t, at) },
         )
         DriverScreen(
             open = driver, season = season, model = model, onClose = { driver = null },
             onStep = { id -> driver = id to (driver?.second ?: Offset.Zero) },
         )
+        AboutScreen(open = about, onClose = { about = false })
+        // Back closes whatever is on top, then returns to Races, and only then leaves the app.
+        OnBack(enabled = !about && (driver != null || weekend || tab != Tab.Races)) {
+            when {
+                driver != null -> driver = null
+                weekend -> { weekend = false; marker = null }
+                else -> goTo(Tab.Races, Offset.Unspecified)
+            }
+        }
     }
 }
