@@ -1,0 +1,10 @@
+.gradle/
+build/
+.idea/
+local.properties
+*.iml
+.kotlin/
+iosApp/*.xcodeproj/xcuserdata/
+.DS_Store
+*.jks
+*.keystore
