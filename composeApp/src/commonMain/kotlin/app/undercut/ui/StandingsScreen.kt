@@ -142,7 +142,8 @@ fun StandingsScreen(visible: Boolean, season: Season, model: AppModel, onDriver:
                                 val y by animateDpAsState(50.dp * k, if (still) tween(0) else spring(0.8f, 220f))
                                 Lane(
                                     k, r, max, r.driverId in model.prefs.following && !teams, still,
-                                    Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 16.dp).offset { IntOffset(0, y.roundToPx()) },
+                                    Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 16.dp).offset { IntOffset(0, y.roundToPx()) }
+                                        .followed(r.driverId in model.prefs.following && !teams, r.color, 8.dp),
                                 ) { onDriver(r.driverId, it) }
                             }
                         }
@@ -159,7 +160,7 @@ fun StandingsScreen(visible: Boolean, season: Season, model: AppModel, onDriver:
 private fun Lane(k: Int, r: Entry, max: Double, bold: Boolean, still: Boolean, modifier: Modifier, onClick: (Offset) -> Unit) {
     val w by animateFloatAsState((r.points / max).toFloat(), if (still) tween(0) else tween(700, easing = Arrive))
     val pts by animateIntAsState(r.points.toInt(), if (still) tween(0) else tween(700))
-    Press(modifier, label = "${k + 1}, ${r.name}, ${points(r.points)} points", onClick = onClick) {
+    Press(modifier, label = "${k + 1}, ${r.name}, ${points(r.points)} points${if (bold) ", following" else ""}", onClick = onClick) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             T("${k + 1}", Type.Headline, Color.White, Modifier.width(26.dp), size = 24.sp, align = TextAlign.End)
             Column(Modifier.weight(1f)) {

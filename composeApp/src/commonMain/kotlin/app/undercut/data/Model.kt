@@ -81,6 +81,16 @@ data class Season(
     /** The unbroken run of visible results from round 1: what standings are built from. */
     val scores: List<RoundScore> = results,
 ) {
+    /** Drivers and their points, leader first, from the results the person may see. */
+    val table: List<Pair<String, Double>> by lazy {
+        val total = HashMap<String, Double>()
+        for (s in scores) {
+            for (id in s.position.keys) total[id] = total[id] ?: 0.0
+            for ((id, p) in s.points) total[id] = (total[id] ?: 0.0) + p
+        }
+        total.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key }).map { it.key to it.value }
+    }
+
     /** The first round left out of the standings because its result is hidden. */
     val heldAt: Int? get() = rounds.firstOrNull { it.sealed }?.number
 

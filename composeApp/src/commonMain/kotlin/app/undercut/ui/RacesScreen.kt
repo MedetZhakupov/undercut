@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.TextUnit
@@ -71,6 +72,7 @@ fun RacesScreen(
     onWeekend: () -> Unit,
     onWatch: (Round, Offset) -> Unit,
     onAbout: () -> Unit,
+    onDriver: (String, Offset) -> Unit,
 ) {
     val rounds = season.rounds
     val still = LocalReduceMotion.current
@@ -110,8 +112,12 @@ fun RacesScreen(
                 }
                 Guard(model.prefs.guard, ink, field, visible) { model.toggleGuard() }
             }
-            T("Round ${near.number} of ${rounds.size}, ${weekendDates(near.slots.first().start, near.raceStart)}", Type.Data, ink, size = 15.sp, maxLines = 1)
+            // Kept clear of the followed driver on the right.
+            val room = if (season.table.any { it.first in model.prefs.following }) 112.dp else 0.dp
+            T("Round ${near.number} of ${rounds.size}, ${weekendDates(near.slots.first().start, near.raceStart)}", Type.Data, ink, Modifier.padding(end = room), size = 15.sp, maxLines = 1)
         }
+
+        if (visible) Mine(season, model.prefs.following, ink, field, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars), onDriver)
 
         if (visible) Column(
             Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
@@ -150,9 +156,30 @@ fun RacesScreen(
     }
 }
 
+/** The best placed driver the person follows: place and points, from the results they've opened. */
+@Composable
+private fun Mine(season: Season, following: Set<String>, ink: Color, field: Color, modifier: Modifier, onDriver: (String, Offset) -> Unit) {
+    val k = season.table.indexOfFirst { it.first in following }
+    val (id, pts) = season.table.getOrNull(k) ?: return
+    val d = season.drivers[id] ?: return
+    // The touch area is taller than the tag, which lines up with the date beside it.
+    Press(
+        modifier.padding(top = 50.dp, end = 20.dp).height(44.dp),
+        label = "${d.given} ${d.family}, P${k + 1} in the standings, ${points(pts)} points, open", onClick = { onDriver(id, it) },
+    ) {
+        Row(
+            Modifier.offset(y = (-7).dp).height(26.dp).background(ink, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Stripe(d.color, Modifier.size(5.dp, 16.dp))
+            T("${d.code} P${k + 1}, ${points(pts)}", Type.Data, field, maxLines = 1)
+        }
+    }
+}
+
 /** The spoiler guard, one tap away on the first screen instead of buried in settings. */
 @Composable
-private fun Guard(on: Boolean, ink: androidx.compose.ui.graphics.Color, field: androidx.compose.ui.graphics.Color, enabled: Boolean, onToggle: () -> Unit) {
+private fun Guard(on: Boolean, ink: Color, field: Color, enabled: Boolean, onToggle: () -> Unit) {
     val x by animateFloatAsState(if (on) 1f else 0f, spring(0.6f, 500f))
     val knob by animateColorAsState(if (on) field else ink, tween(200))
     Press(Modifier.height(48.dp), label = if (on) "No spoilers, on" else "No spoilers, off", enabled = enabled, onClick = { onToggle() }) {

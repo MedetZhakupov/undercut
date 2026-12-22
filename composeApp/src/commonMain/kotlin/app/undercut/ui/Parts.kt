@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -166,6 +168,18 @@ fun Switch2(first: String, second: String, onSecond: Boolean, each: Dp, onPick: 
             }
         }
     }
+}
+
+/**
+ * The row of a driver the person follows, [bleed] wider than the row: a light wash of the team's colour,
+ * which keeps the sector colours readable, and an outline that shows whatever the team's colour is.
+ */
+fun Modifier.followed(on: Boolean, color: Color, bleed: Dp = 0.dp) = if (!on) this else drawBehind {
+    val b = bleed.toPx(); val line = 1.5.dp.toPx(); val r = CornerRadius(8.dp.toPx())
+    val bright = lerp(color, Color.White, 0.35f)
+    val at = Offset(line / 2 - b, line / 2); val area = Size(size.width + 2 * b - line, size.height - line)
+    drawRoundRect(bright.copy(alpha = 0.16f), at, area, r)
+    drawRoundRect(bright, at, area, r, style = Stroke(line))
 }
 
 /** The leaning stripe in a team's colour that marks every driver. */

@@ -149,11 +149,12 @@ fun WeekendSheet(
                     score.position.entries.sortedBy { it.value }.forEach { (id, pos) ->
                         val d = season.drivers[id] ?: return@forEach
                         Rule()
-                        Press(Modifier.fillMaxWidth().height(50.dp), label = "$pos, ${d.given} ${d.family}, open", onClick = { onDriver(id, it) }) {
+                        val mine = id in model.prefs.following
+                        Press(Modifier.fillMaxWidth().height(50.dp).followed(mine, d.color, 8.dp), label = "$pos, ${d.given} ${d.family}${if (mine) ", following" else ""}, open", onClick = { onDriver(id, it) }) {
                             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 T("$pos", Type.Headline, Color.White, Modifier.width(28.dp), size = 24.sp, align = TextAlign.End)
                                 Stripe(d.color, Modifier.size(8.dp, 28.dp))
-                                T("${d.given} ${d.family}", if (id in model.prefs.following) Type.Label else Type.Body, Color.White, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1)
+                                T("${d.given} ${d.family}", if (mine) Type.Label else Type.Body, Color.White, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1)
                                 val pts = score.points[id] ?: 0.0
                                 if (pts > 0) T("+${points(pts)}", Type.Caption, Ink.quietOnDark)
                             }

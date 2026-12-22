@@ -202,13 +202,14 @@ private fun Race(r: Replay, model: AppModel, clock: ReplayClock, board: Boolean,
                                 val hot = flashed == row.car.driver.id
                                 val glow by animateColorAsState(if (hot) Color(0xFF5A5266) else Color.Transparent, tween(if (hot) 120 else 700))
                                 val id = row.car.driver.id
+                                val mine = id in model.prefs.following
                                 Press(
                                     Modifier.fillMaxWidth().height(rowH).padding(horizontal = 6.dp)
                                         .offset { IntOffset(0, y.roundToPx()) }.zIndex(if (hot) 1f else 0f)
                                         .graphicsLayer { alpha = if (row.out) 0.5f else 1f }
-                                        .background(glow, RoundedCornerShape(8.dp)),
-                                    label = "${if (row.out) "Out" else "P${k + 1}"}, ${row.car.driver.given} ${row.car.driver.family}, ${row.gap}", onClick = { onDriver(id, it) },
-                                ) { if (board) BoardLine(k, row, id in model.prefs.following, rowH) else MapLine(k, row, id in model.prefs.following) }
+                                        .followed(mine, row.car.driver.color).background(glow, RoundedCornerShape(8.dp)),
+                                    label = "${if (row.out) "Out" else "P${k + 1}"}, ${row.car.driver.given} ${row.car.driver.family}, ${row.gap}${if (mine) ", following" else ""}", onClick = { onDriver(id, it) },
+                                ) { if (board) BoardLine(k, row, mine, rowH) else MapLine(k, row, mine) }
                             }
                         }
                     }

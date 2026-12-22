@@ -1,8 +1,11 @@
 package app.undercut.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -41,7 +44,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -52,6 +57,7 @@ import app.undercut.data.Repository
 import app.undercut.Arrive
 import app.undercut.Flood
 import app.undercut.data.Season
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -92,6 +98,9 @@ fun DriverScreen(
     val total = season.scores.sumOf { it.points[id] ?: 0.0 }
     val wins = finishes.count { it.second == 1 }; val podiums = finishes.count { (it.second ?: 99) <= 3 }
     val following = id in model.prefs.following
+    // Says once what following does, right after the tap.
+    var told by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(told) { if (told) { delay(3500); told = false } }
 
     BoxWithConstraints(
         Modifier.fillMaxSize()
@@ -130,7 +139,17 @@ fun DriverScreen(
         ) {
             Press(Modifier.size(48.dp).background(Ink.ink, CircleShape), label = "Close driver", onClick = { onClose() }) { Cross(Color.White) }
             Pill(if (following) "Following" else "Follow", if (following) Ink.ink else Color.White, if (following) Color.White else Ink.ink,
-                height = 48.dp, radius = 24.dp) { model.toggleFollow(id) }
+                height = 48.dp, radius = 24.dp) { told = !following; model.toggleFollow(id) }
+        }
+        AnimatedVisibility(
+            told, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 62.dp, start = 14.dp, end = 14.dp),
+            enter = fadeIn(tween(200)), exit = fadeOut(tween(300)),
+        ) {
+            T(
+                "Highlighted in standings, results and replays", Type.Caption, Color.White,
+                Modifier.background(Ink.ink, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 9.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
         Column(
             Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
