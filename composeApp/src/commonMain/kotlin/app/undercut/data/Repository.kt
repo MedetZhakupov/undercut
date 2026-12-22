@@ -50,10 +50,10 @@ class Repository(private val api: Api) {
             val pos = HashMap<String, Int>()
             val team = HashMap<String, String>()
             byRound[n]!!.results.forEach {
-                pts.merge(it.driver.driverId, it.points.toDouble(), Double::plus)
+                pts[it.driver.driverId] = (pts[it.driver.driverId] ?: 0.0) + it.points.toDouble()
                 pos[it.driver.driverId] = it.position.toInt(); team[it.driver.driverId] = it.constructor.constructorId
             }
-            sprintByRound[n]?.sprintResults?.forEach { pts.merge(it.driver.driverId, it.points.toDouble(), Double::plus); team.getOrPut(it.driver.driverId) { it.constructor.constructorId } }
+            sprintByRound[n]?.sprintResults?.forEach { pts[it.driver.driverId] = (pts[it.driver.driverId] ?: 0.0) + it.points.toDouble(); team.getOrPut(it.driver.driverId) { it.constructor.constructorId } }
             RoundScore(n, pts, pos, team)
         }
 

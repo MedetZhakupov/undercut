@@ -8,3 +8,5 @@ iosApp/*.xcodeproj/xcuserdata/
 .DS_Store
 *.jks
 *.keystore
+xcuserdata/
+iosApp/build/

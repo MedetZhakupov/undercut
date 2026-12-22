@@ -28,6 +28,9 @@ import kotlin.time.Clock
 @Composable
 actual fun systemReduceMotion(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 
+@Composable
+actual fun OnBack(enabled: Boolean, action: () -> Unit) {}
+
 actual fun platformStore(): Store = object : Store {
     private val dir = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String) + "/undercut"
     init { NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null) }

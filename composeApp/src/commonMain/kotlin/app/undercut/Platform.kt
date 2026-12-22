@@ -7,6 +7,10 @@ import app.undercut.data.Reminder
 @Composable
 expect fun systemReduceMotion(): Boolean
 
+/** Runs [action] for the system back button or gesture, where the platform has one. */
+@Composable
+expect fun OnBack(enabled: Boolean, action: () -> Unit)
+
 expect val remindersSupported: Boolean
 
 /** Shows [reminder] at its time, replacing any earlier one with the same [id]. */
