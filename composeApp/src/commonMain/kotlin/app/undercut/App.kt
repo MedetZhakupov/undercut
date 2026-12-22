@@ -195,6 +195,7 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
         RacesScreen(
             visible = tab == Tab.Races && !weekend, season = season, pager = pager, model = model,
             onWeekend = { weekend = true }, onWatch = { r, at -> watch(r, at) }, onAbout = { about = true },
+            onDriver = { id, at -> driver = id to at },
         )
         WeekendSheet(
             open = weekend && tab == Tab.Races, round = current, season = season, model = model,
