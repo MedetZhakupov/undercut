@@ -26,7 +26,7 @@ The versions in `gradle/libs.versions.toml` are a set known to work together. To
 
 | What | Source | Terms |
 |------|--------|-------|
-| Calendar, results, sprint results, standings | Jolpica (`api.jolpi.ca/ergast/f1`), the Ergast successor | CC BY-NC-SA 4.0, non-commercial only. Run by volunteers and rate-limited: `Api.download()` spaces calls 350 ms apart and backs off on 429. |
+| Calendar, results, sprint results, standings | Jolpica (`api.jolpi.ca/ergast/f1`), the Ergast successor | CC BY-NC-SA 4.0, non-commercial only. Run by volunteers and rate-limited: `Api.download()` spaces calls 350 ms apart and waits as long as `Retry-After` asks. |
 | Team colours, car numbers, laps, tyre stints, car speed | OpenF1 (`api.openf1.org/v1`) | CC BY-NC-SA 4.0, non-commercial only. Historical data from 2023 needs no key. Live timing needs their paid plan, so the app replays finished races instead: any round from 2023 on. |
 | Circuit outlines | `bacinger/f1-circuits` GeoJSON, MIT licence | Converted to `composeResources/files/circuits.json`: 128 points per circuit, all drawn in the same direction so any two blend smoothly. Each round is matched to the nearest outline by coordinates. |
 | Font | Archivo and Archivo Italic variable fonts, SIL Open Font License | `composeResources/font`, with OFL.txt beside it. |

@@ -8,6 +8,7 @@ import io.ktor.client.plugins.UserAgent
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -18,8 +19,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class ApiException(message: String) : Exception(message)
+
+/** An HTTP answer. [retryAfter] is the Retry-After header in seconds, when the server sent one. */
+class Reply(val status: Int, val body: String, val retryAfter: Long? = null)
 
 /**
  * Two open sources:
@@ -31,10 +36,13 @@ class ApiException(message: String) : Exception(message)
  * Every response is saved. A fresh copy is used as it is, and an old one is better than an error
  * message when there's no connection.
  */
-class Api(private val store: Store, private val fetch: suspend (String) -> Pair<Int, String> = ktorFetch()) {
+class Api(private val store: Store, private val fetch: suspend (String) -> Reply = ktorFetch()) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
     private val gate = Mutex()
     private var last = 0L
+
+    /** When each busy service may be asked again, by host. Guarded by [gate]. */
+    private val busyUntil = HashMap<String, Long>()
 
     /** While true, saved copies are used whatever their age, and nothing goes over the network. */
     private suspend fun text(url: String, keep: Duration, savedOnly: Boolean): String {
@@ -54,20 +62,40 @@ class Api(private val store: Store, private val fetch: suspend (String) -> Pair<
     }
 
     private suspend fun download(url: String): String {
-        for (attempt in 0 until 3) {
-            gate.withLock {
-                val wait = 350 - (now() - last) // OpenF1 allows 3 a second, Jolpica 4
-                if (wait > 0) delay(wait.milliseconds)
-                last = now()
+        val host = url.substringAfter("://").substringBefore('/')
+        var refused = 0
+        while (true) {
+            val hold = gate.withLock {
+                ((busyUntil[host] ?: 0L) - now()).also {
+                    if (it <= 0) {
+                        val wait = 350 - (now() - last) // OpenF1 allows 3 a second, Jolpica 4
+                        if (wait > 0) delay(wait.milliseconds)
+                        last = now()
+                    }
+                }
             }
-            val (status, body) = fetch(url)
-            when (status) {
-                in 200..299 -> return body
-                429 -> delay((2_000L shl attempt).milliseconds)
-                else -> throw ApiException("The data service answered with an error ($status). Try again in a minute.")
+            if (hold > 0) {
+                if (hold > LongestWait.inWholeMilliseconds) throw busy(hold)
+                delay(hold.milliseconds)
+                continue
+            }
+            val reply = fetch(url)
+            when {
+                reply.status in 200..299 -> return reply.body
+                reply.status == 429 || (reply.status == 503 && reply.retryAfter != null) -> {
+                    // The server's own Retry-After wins. Every other call to this host waits too.
+                    val pause = reply.retryAfter?.coerceIn(1, 86_400)?.times(1_000) ?: (2_000L shl refused)
+                    gate.withLock { busyUntil[host] = maxOf(busyUntil[host] ?: 0L, now() + pause) }
+                    if (++refused == 3) throw busy(pause)
+                }
+                else -> throw ApiException("The data service answered with an error (${reply.status}). Try again in a minute.")
             }
         }
-        throw ApiException("The data service is busy. Try again in a minute.")
+    }
+
+    private fun busy(millis: Long): ApiException {
+        val minutes = (millis + 59_999) / 60_000
+        return ApiException("The data service is busy. Try again in ${if (minutes <= 1) "a minute" else "$minutes minutes"}.")
     }
 
     private fun now() = Clock.System.now().toEpochMilliseconds()
@@ -122,13 +150,16 @@ class Api(private val store: Store, private val fetch: suspend (String) -> Pair<
     private companion object {
         /** Finished races don't change. */
         val Forever = Duration.INFINITE
+
+        /** Asked to wait longer than this, show the saved copy or a message instead of a spinner. */
+        val LongestWait = 15.seconds
     }
 }
 
-private fun ktorFetch(): suspend (String) -> Pair<Int, String> {
+private fun ktorFetch(): suspend (String) -> Reply {
     val client = HttpClient {
         install(HttpTimeout) { requestTimeoutMillis = 30_000 }
         install(UserAgent) { agent = AppInfo.userAgent }
     }
-    return { url -> val r: HttpResponse = client.get(url); r.status.value to r.bodyAsText() }
+    return { url -> val r: HttpResponse = client.get(url); Reply(r.status.value, r.bodyAsText(), r.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()) }
 }
