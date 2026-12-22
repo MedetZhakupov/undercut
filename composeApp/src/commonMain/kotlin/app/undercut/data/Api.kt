@@ -1,8 +1,10 @@
 package app.undercut.data
 
+import app.undercut.AppInfo
 import app.undercut.Store
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.UserAgent
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -54,7 +56,7 @@ class Api(private val store: Store, private val fetch: suspend (String) -> Pair<
     private suspend fun download(url: String): String {
         for (attempt in 0 until 3) {
             gate.withLock {
-                val wait = 300 - (now() - last)
+                val wait = 350 - (now() - last) // OpenF1 allows 3 a second, Jolpica 4
                 if (wait > 0) delay(wait.milliseconds)
                 last = now()
             }
@@ -124,6 +126,9 @@ class Api(private val store: Store, private val fetch: suspend (String) -> Pair<
 }
 
 private fun ktorFetch(): suspend (String) -> Pair<Int, String> {
-    val client = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 30_000 } }
+    val client = HttpClient {
+        install(HttpTimeout) { requestTimeoutMillis = 30_000 }
+        install(UserAgent) { agent = AppInfo.userAgent }
+    }
     return { url -> val r: HttpResponse = client.get(url); r.status.value to r.bodyAsText() }
 }
