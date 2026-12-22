@@ -10,7 +10,7 @@ A free, ad-free companion for open-wheel racing fans, built with Compose Multipl
 
 Undercut is unofficial. It is not associated in any way with the Formula 1 companies, the FIA, or any team or driver. F1, FORMULA 1, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V.
 
-**Status:** Android and desktop build. The iOS code is written but has not been built yet.
+**Status:** In development. Every pull request is built for Android, desktop and iOS. The app has not been run on an iPhone yet.
 
 ## Run it
 
