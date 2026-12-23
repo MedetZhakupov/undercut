@@ -10,3 +10,4 @@ iosApp/*.xcodeproj/xcuserdata/
 *.keystore
 xcuserdata/
 iosApp/build/
+iosApp/*.xcodeproj/project.xcworkspace/

@@ -18,7 +18,7 @@ Undercut is unofficial. It is not associated in any way with the Formula 1 compa
 |---------|---------|
 | Desktop | `./gradlew :composeApp:run` |
 | Android | `./gradlew :composeApp:installDebug` |
-| iOS     | Open `iosApp/iosApp.xcodeproj` in Xcode 26 or later, choose your team under Signing & Capabilities, and run. If Apple says `app.undercut` is taken, change it in `iosApp/Configuration/Config.xcconfig`. |
+| iOS     | Open `iosApp/iosApp.xcodeproj` in Xcode 26 or later, choose your team under Signing & Capabilities, and run. To install a build of your own, change the bundle ID in `iosApp/Configuration/Config.xcconfig`. |
 
 The versions in `gradle/libs.versions.toml` are a set known to work together. To move to newer ones, take the whole set from the KMP wizard at once.
 
