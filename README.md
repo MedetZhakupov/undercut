@@ -1,4 +1,4 @@
-# Undercut
+# Gridline
 
 A free, ad-free companion for open-wheel racing fans, built with Compose Multiplatform for Android, iOS and desktop.
 
@@ -8,7 +8,7 @@ A free, ad-free companion for open-wheel racing fans, built with Compose Multipl
 - **Race weekend:** the fastest lap painted onto the circuit by speed, and sessions in your own time zone.
 - **Standings:** play the season round by round.
 
-Undercut is unofficial. It is not associated in any way with the Formula 1 companies, the FIA, or any team or driver. F1, FORMULA 1, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V.
+Gridline is unofficial. It is not associated in any way with the Formula 1 companies, the FIA, or any team or driver. F1, FORMULA 1, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V.
 
 **Status:** In development. Every pull request is built for Android, desktop and iOS. The app has not been run on an iPhone yet.
 

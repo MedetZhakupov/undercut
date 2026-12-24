@@ -73,19 +73,19 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
 private fun About(onLicences: () -> Unit) = Page {
     T("A fan's app, free and open source", Type.Headline, Color.White, Modifier.padding(top = 8.dp), size = 44.sp)
     Say(
-        "Undercut is unofficial. It is not associated in any way with the Formula 1 companies, the FIA, or any team or driver. " +
+        "Gridline is unofficial. It is not associated in any way with the Formula 1 companies, the FIA, or any team or driver. " +
             "F1, FORMULA 1, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V.",
     )
     To("Source code on GitHub", AppInfo.source)
 
     Head("Race data")
-    Say("Calendar, results and standings come from Jolpica. Laps, tyres, team colours and car speed come from OpenF1. Both are run by volunteers and shared for non-commercial use under CC BY-NC-SA 4.0. Undercut combines and rearranges what they publish.")
+    Say("Calendar, results and standings come from Jolpica. Laps, tyres, team colours and car speed come from OpenF1. Both are run by volunteers and shared for non-commercial use under CC BY-NC-SA 4.0. Gridline combines and rearranges what they publish.")
     To("Jolpica", "https://github.com/jolpica/jolpica-f1")
     To("OpenF1", "https://openf1.org")
     To("CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/")
 
     Head("Privacy")
-    Say("Undercut has no accounts, ads or tracking, and its makers receive nothing about you.")
+    Say("Gridline has no accounts, ads or tracking, and its makers receive nothing about you.")
     Say("Your settings, followed drivers, reminders and saved race data stay on this device. Deleting the app deletes them.")
     Say("To load races, the app contacts Jolpica and OpenF1 directly. Like any server, they can see your IP address, along with the app's name and version.")
     To("Privacy policy", AppInfo.privacy)

@@ -7,5 +7,5 @@ object AppInfo {
     const val privacy = "$source/blob/main/PRIVACY.md"
 
     /** Sent with every request. Jolpica requires it, so that a bad release can be blocked without blocking the app. */
-    const val userAgent = "Undercut/$version (+$source)"
+    const val userAgent = "Gridline/$version (+$source)"
 }
