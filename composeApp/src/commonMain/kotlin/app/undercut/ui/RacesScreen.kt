@@ -104,9 +104,9 @@ fun RacesScreen(
         val near = rounds[p.roundToInt().coerceIn(0, rounds.lastIndex)]
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Press(Modifier.height(48.dp), label = "About Undercut", enabled = visible, onClick = { onAbout() }) {
+                Press(Modifier.height(48.dp), label = "About Gridline", enabled = visible, onClick = { onAbout() }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        T("Undercut", Type.Wordmark, ink)
+                        T("Gridline", Type.Wordmark, ink)
                         InfoMark(ink)
                     }
                 }

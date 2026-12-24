@@ -6,7 +6,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 
 fun main() = application {
-    Window(onCloseRequest = ::exitApplication, title = "Undercut", state = rememberWindowState(width = 400.dp, height = 860.dp)) {
+    Window(onCloseRequest = ::exitApplication, title = "Gridline", state = rememberWindowState(width = 400.dp, height = 860.dp)) {
         App()
     }
 }

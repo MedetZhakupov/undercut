@@ -1,8 +1,8 @@
-# Privacy policy for Undercut
+# Privacy policy for Gridline
 
 Last updated: 22 December 2026
 
-Undercut is a free, open-source app made by Medet Zhakupov. It has no accounts, ads, analytics or tracking. Its maker receives no information about you.
+Gridline is a free, open-source app made by Medet Zhakupov. It has no accounts, ads, analytics or tracking. Its maker receives no information about you.
 
 ## What stays on your device
 
@@ -17,7 +17,7 @@ To load races, the app contacts two independent services directly:
 - [Jolpica](https://github.com/jolpica/jolpica-f1), for the calendar, results and standings
 - [OpenF1](https://openf1.org), for laps, tyres, team colours and car speed
 
-As with any internet request, they can see your IP address and which race data was asked for. The app also sends its own name and version, because Jolpica requires it. It sends nothing else about you. These services are not run by the maker of Undercut and handle requests under their own policies.
+As with any internet request, they can see your IP address and which race data was asked for. The app also sends its own name and version, because Jolpica requires it. It sends nothing else about you. These services are not run by the maker of Gridline and handle requests under their own policies.
 
 Links in the app open in your browser, where the site you visit has its own policy.
 

@@ -80,7 +80,7 @@ compose.desktop {
         mainClass = "app.undercut.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "Undercut"
+            packageName = "Gridline"
             packageVersion = "1.0.0"
         }
     }
