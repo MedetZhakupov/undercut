@@ -47,3 +47,14 @@ jobs:
             -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+      # The same kind of build that goes to TestFlight, without the signature.
+      - name: Archive the release build for iPhone
+        run: |
+          xcodebuild archive \
+            -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Undercut.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO
+          APP="$RUNNER_TEMP/Undercut.xcarchive/Products/Applications/Undercut.app"
+          plutil -p "$APP/Info.plist"
+          ls "$APP"
+          test -f "$APP/PrivacyInfo.xcprivacy"

@@ -1,6 +1,7 @@
 // Your Apple developer team ID. Setting the team in Xcode under Signing & Capabilities works too.
 TEAM_ID =
 PRODUCT_NAME = Undercut
-PRODUCT_BUNDLE_IDENTIFIER = app.undercut
+// Permanent once the first build is uploaded to Apple. Nobody sees it in the app or the store.
+PRODUCT_BUNDLE_IDENTIFIER = io.github.medetzhakupov.undercut
 MARKETING_VERSION = 0.1
 CURRENT_PROJECT_VERSION = 1
