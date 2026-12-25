@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 
 package app.undercut
 
@@ -23,6 +23,8 @@ import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.Platform
 import kotlin.time.Clock
 
 @Composable
@@ -42,6 +44,8 @@ actual fun platformStore(): Store = object : Store {
         (text as NSString).writeToFile("$dir/$name", true, NSUTF8StringEncoding, null)
     }
 }
+
+actual val debugBuild = Platform.isDebugBinary
 
 actual val remindersSupported = true
 
