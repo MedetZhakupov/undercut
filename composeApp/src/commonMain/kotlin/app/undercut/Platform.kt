@@ -11,6 +11,9 @@ expect fun systemReduceMotion(): Boolean
 @Composable
 expect fun OnBack(enabled: Boolean, action: () -> Unit)
 
+/** True in builds made for development, never in one from a store or TestFlight. */
+expect val debugBuild: Boolean
+
 expect val remindersSupported: Boolean
 
 /** Shows [reminder] at its time, replacing any earlier one with the same [id]. */

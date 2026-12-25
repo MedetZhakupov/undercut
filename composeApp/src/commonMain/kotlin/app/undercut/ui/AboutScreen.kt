@@ -37,7 +37,14 @@ import androidx.compose.ui.unit.sp
 import app.undercut.AppInfo
 import app.undercut.Arrive
 import app.undercut.OnBack
+import app.undercut.data.Reminder
+import app.undercut.debugBuild
+import app.undercut.rememberReminderPermission
+import app.undercut.remindersSupported
 import app.undercut.res.Res
+import app.undercut.scheduleReminder
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /** What the app is, whose data it shows, what it does with yours, and the licences it has to carry. */
 @Composable
@@ -93,7 +100,23 @@ private fun About(onLicences: () -> Unit) = Page {
     Head("Licences")
     Say("Circuit outlines are by Tomislav Bacinger. The typeface is Archivo, by The Archivo Project Authors.")
     Item("Read the licences", onLicences)
+    if (debugBuild && remindersSupported) TestReminder()
     T("Version ${AppInfo.version}", Type.Caption, Ink.quietOnDark, Modifier.padding(top = 28.dp))
+}
+
+/** Development builds only: shows a real reminder without waiting for a race weekend. */
+@Composable
+private fun TestReminder() {
+    val ask = rememberReminderPermission()
+    var said by remember { mutableStateOf("Development build only. Lock the phone or stay here: it should appear both ways.") }
+    Head("Test a reminder")
+    Say(said)
+    Item("Send one in 10 seconds") {
+        ask { ok ->
+            said = if (ok) "On its way. It should appear within 10 seconds." else "Notifications are off for this app. Turn them on in your phone's settings."
+            if (ok) scheduleReminder("test", Reminder("Race, Monza", "Starts in 10 minutes", (Clock.System.now() + 10.seconds).toEpochMilliseconds()))
+        }
+    }
 }
 
 @Composable
