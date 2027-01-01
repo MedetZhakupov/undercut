@@ -14,17 +14,23 @@ import app.undercut.data.Round
 import app.undercut.data.Season
 import app.undercut.data.Slot
 import app.undercut.data.SpeedTrace
+import app.undercut.data.canRemind
+import app.undercut.data.followCalendar
+import app.undercut.data.reminderFor
+import app.undercut.data.reminderId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
     data class Ready<T>(val value: T) : Load<T>
     data class Failed(val message: String) : Load<Nothing>
 }
+
+/** iOS keeps at most 64 waiting notifications for an app. */
+private const val MostScheduled = 60
 
 class AppModel(
     private val scope: CoroutineScope,
@@ -42,9 +48,7 @@ class AppModel(
 
     init {
         val now = Clock.System.now().toEpochMilliseconds()
-        val ahead = prefs.reminders.filterValues { it.at > now }
-        if (ahead.size != prefs.reminders.size) change { copy(reminders = ahead) }
-        ahead.forEach { (id, r) -> scheduleReminder(id, r) }
+        setReminders(prefs.reminders.filterValues { it.at > now })
     }
 
     private fun change(f: Prefs.() -> Prefs) { prefs = prefs.f(); prefs.save(store) }
@@ -54,18 +58,28 @@ class AppModel(
     fun hide(round: Round) = change { hide(round.key) }
     fun toggleFollow(id: String) = change { copy(following = if (id in following) following - id else following + id) }
 
-    private fun reminderId(round: Round, slot: Slot) = "${round.key}-${slot.name}"
     fun hasReminder(round: Round, slot: Slot) = reminderId(round, slot) in prefs.reminders
     fun toggleReminder(round: Round, slot: Slot) {
         val id = reminderId(round, slot)
-        if (id in prefs.reminders) {
-            change { copy(reminders = reminders - id) }
-            cancelReminder(id)
-        } else {
-            val r = Reminder("${slot.name}, ${round.place}", "Starts in 10 minutes", (slot.start - 10.minutes).toEpochMilliseconds())
-            change { copy(reminders = reminders + (id to r)) }
-            scheduleReminder(id, r)
-        }
+        if (id in prefs.reminders) setReminders(prefs.reminders - id)
+        else if (slot.canRemind(Clock.System.now())) setReminders(prefs.reminders + (id to reminderFor(round, slot)))
+    }
+
+    /** Sets every reminder still possible for [round], or clears them if they're all set already. */
+    fun toggleWeekend(round: Round) {
+        val now = Clock.System.now()
+        val all = round.slots.filter { it.canRemind(now) }.associate { reminderId(round, it) to reminderFor(round, it) }
+        setReminders(if (prefs.reminders.keys.containsAll(all.keys)) prefs.reminders - all.keys else prefs.reminders + all)
+    }
+
+    /** Saves [next] and hands the soonest ones to the phone. The rest get their turn when the app is next opened. */
+    private fun setReminders(next: Map<String, Reminder>) {
+        val before = prefs.reminders
+        if (next != before) change { copy(reminders = next) }
+        val soonest = next.entries.sortedBy { it.value.at }.take(MostScheduled)
+        val keep = soonest.mapTo(HashSet()) { it.key }
+        ((before.keys + next.keys) - keep).forEach(::cancelReminder)
+        soonest.forEach { (id, r) -> scheduleReminder(id, r) }
     }
 
     /** Shows the saved season straight away, then replaces it with a fresh one if there's a connection. */
@@ -75,6 +89,11 @@ class AppModel(
             if (season !is Load.Ready) attempt { repo.season(savedOnly = true) }.let { if (it is Load.Ready) season = it }
             val fresh = attempt { repo.season() }
             if (fresh is Load.Ready || season !is Load.Ready) season = fresh
+            // Sessions get moved. Their reminders move with them.
+            if (fresh is Load.Ready) {
+                val moved = followCalendar(prefs.reminders, fresh.value.rounds, Clock.System.now())
+                if (moved != prefs.reminders) setReminders(moved)
+            }
         }
     }
 

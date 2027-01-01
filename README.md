@@ -47,7 +47,16 @@ A race that finishes stays hidden until its result is opened or its replay reach
 - Standings and driver pages stop at the round before the first hidden one.
 - The choice is saved in `prefs.json` on every change. A failed or partial load never switches it off.
 - Reminders are scheduled on the phone, from the calendar only. There is no push server, so no message can carry a result.
+- If a session is moved, its reminder moves too, the next time the app is opened with a connection. A reminder for a cancelled race is removed.
 - To see it working out of season: open any result, then tap "Hide again".
+
+## Between seasons
+
+Jolpica moves "current" to the new year on 1 January, before it has a calendar or a result.
+
+- With no calendar, the app keeps showing last season.
+- With a calendar but no results, Races opens on the new season with a button to last season. Replay and Standings use last season.
+- After the first race, last season drops out.
 
 ## Map
 

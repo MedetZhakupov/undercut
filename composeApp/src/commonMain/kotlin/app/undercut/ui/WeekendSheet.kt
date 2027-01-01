@@ -65,6 +65,7 @@ import app.undercut.data.Round
 import app.undercut.data.RoundState
 import app.undercut.data.Season
 import app.undercut.data.SpeedTrace
+import app.undercut.data.canRemind
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -169,6 +170,17 @@ fun WeekendSheet(
                     Type.Caption, Ink.quietOnDark, Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
                 val now = Clock.System.now()
+                val ahead = round.slots.filter { it.canRemind(now) }
+                if (remindersSupported && ahead.size > 1) {
+                    val all = ahead.all { model.hasReminder(round, it) }
+                    Pill(
+                        if (all) "Cancel all reminders" else "Remind me of the whole weekend", if (all) Ink.asphalt else Color.White, if (all) Color.White else Ink.ink,
+                        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), outline = all, height = 48.dp, radius = 12.dp,
+                    ) {
+                        if (all) model.toggleWeekend(round)
+                        else ask { ok -> refused = !ok; if (ok) model.toggleWeekend(round) }
+                    }
+                }
                 round.slots.forEach { s ->
                     Rule()
                     Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -178,6 +190,8 @@ fun WeekendSheet(
                         }
                         val on = model.hasReminder(round, s)
                         if (s.start < now) T("Finished", Type.Caption, Ink.quietOnDark)
+                        // Too late for a reminder, so none is offered.
+                        else if (!s.canRemind(now)) T("Starts soon", Type.Caption, Color.White)
                         else if (remindersSupported) Pill(
                             if (on) "Reminder set" else "Remind me", if (on) Color.White else Ink.pitWallHi, if (on) Ink.ink else Color.White,
                             height = 44.dp, radius = 12.dp, type = Type.Data,

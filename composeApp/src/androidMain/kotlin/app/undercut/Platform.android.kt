@@ -6,6 +6,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -45,6 +46,8 @@ actual fun platformStore(): Store = object : Store {
         }
     }
 }
+
+actual val debugBuild get() = AndroidApp.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
 actual val remindersSupported = true
 

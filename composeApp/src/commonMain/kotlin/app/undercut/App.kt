@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -76,18 +79,36 @@ fun App() {
     }
 }
 
+/** The colour last drawn behind everything. Not state: drawing writes it and only a change of season reads it. */
+private class Painted { var field: Color? = null }
+
+/** Opens on a race whose result is waiting to be opened, else on the next race, else on the last one. */
 @Composable
-private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
-    val still = LocalReduceMotion.current
-    val scope = rememberCoroutineScope()
+private fun seasonPager(season: Season): PagerState = key(season.year) {
     val rounds = season.rounds
-    // Open on a race whose result is waiting to be opened, else on the next race, else on the last one.
-    val first = remember(season.year) {
+    val first = remember {
         rounds.indexOfLast { it.sealed }.takeIf { it >= 0 }
             ?: rounds.indexOfFirst { it.state == RoundState.Next }.takeIf { it >= 0 } ?: rounds.lastIndex
     }
-    val pager = rememberPagerState(initialPage = first) { rounds.size }
+    val size by rememberUpdatedState(rounds.size)
+    rememberPagerState(initialPage = first) { size }
+}
+
+@Composable
+private fun Shell(model: AppModel, newest: Season, startDrawing: Boolean) {
+    val still = LocalReduceMotion.current
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(Tab.Races) }
+    // Between seasons there are two: the new calendar, and last season with all the results. Races can show either,
+    // and the other tabs use the one that has something in it.
+    var seePast by remember { mutableStateOf(false) }
+    val past = newest.last
+    val newestPager = seasonPager(newest)
+    val pastPager = past?.let { seasonPager(it) }
+    val inPast = past != null && (seePast || tab != Tab.Races)
+    val season = if (inPast) past!! else newest
+    val pager = if (inPast) pastPager!! else newestPager
+    val rounds = season.rounds
     var weekend by remember { mutableStateOf(false) }
     var board by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
@@ -102,7 +123,12 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
         val p = pos(); val a = floor(p).toInt().coerceAtMost(rounds.lastIndex)
         return Triple(a, (a + 1).coerceAtMost(rounds.lastIndex), p - a)
     }
-    fun page(i: Int) { scope.launch { if (still) pager.scrollToPage(i) else pager.animateScrollToPage(i) } }
+
+    // Changing season draws the circuit afresh and fades from the colour that was there.
+    val painted = remember { Painted() }
+    val was = remember(season.year) { painted.field }
+    val swap = remember(season.year) { Animatable(if (still || was == null) 1f else 0f) }
+    LaunchedEffect(swap) { if (swap.value < 1f) swap.animateTo(1f, tween(900, easing = Arrive)) }
 
     val draw = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(startDrawing) { if (startDrawing && !still) draw.animateTo(1f, tween(1100, easing = CubicBezierEasing(0.5f, 0f, 0.1f, 1f))) }
@@ -134,7 +160,10 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
     fun watch(round: Round, from: Offset) {
         origin = from
         model.loadReplay(round)
-        rounds.indexOfFirst { it.number == round.number }.takeIf { it >= 0 && it != pager.currentPage }?.let(::page)
+        val (its, pages) = if (past != null && round.year == past.year) past.rounds to pastPager!! else newest.rounds to newestPager
+        its.indexOfFirst { it.key == round.key }.takeIf { it >= 0 && it != pages.currentPage }?.let { i ->
+            scope.launch { if (still || pages !== pager) pages.scrollToPage(i) else pages.animateScrollToPage(i) }
+        }
         driver = null; weekend = false; marker = null; tab = Tab.Replay
     }
     fun goTo(t: Tab, from: Offset) {
@@ -142,7 +171,9 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
         val round = when {
             t != Tab.Replay -> null
             tab == Tab.Races && current.state == RoundState.Done -> current
-            else -> model.replayRound ?: rounds.lastOrNull { it.state == RoundState.Done }
+            else -> (past ?: newest).let { s ->
+                model.replayRound?.takeIf { it.year == s.year } ?: s.rounds.lastOrNull { it.state == RoundState.Done }
+            }
         }
         if (round != null) watch(round, from) else { origin = from; tab = t }
     }
@@ -151,7 +182,10 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
         // Colour field: the two neighbouring rounds blended by the pager, with asphalt growing over it for the replay.
         Box(Modifier.fillMaxSize().drawBehind {
             val (a, b, f) = pair()
-            drawRect(lerp(rounds[a].palette.field, rounds[b].palette.field, f))
+            val field = lerp(rounds[a].palette.field, rounds[b].palette.field, f)
+            val shown = if (was == null) field else lerp(was, field, swap.value)
+            painted.field = shown
+            drawRect(shown)
             if (asphalt > 0f) {
                 val o = if (origin.isSpecified) origin else Offset(size.width / 2, size.height)
                 drawCircle(Ink.asphalt, asphalt * hypot(size.width, size.height) * 1.1f, o)
@@ -189,14 +223,17 @@ private fun Shell(model: AppModel, season: Season, startDrawing: Boolean) {
                 else if (tab == Tab.Replay) replay?.takeIf { it.round.key == current.key }?.line?.start else trace?.line?.start
             },
             heat = { trace?.let { it to heat } },
-            drawn = { draw.value },
+            drawn = { minOf(draw.value, swap.value) },
         )
 
-        RacesScreen(
-            visible = tab == Tab.Races && !weekend, season = season, pager = pager, model = model,
-            onWeekend = { weekend = true }, onWatch = { r, at -> watch(r, at) }, onAbout = { about = true },
-            onDriver = { id, at -> driver = id to at },
-        )
+        key(season.year) {
+            RacesScreen(
+                visible = tab == Tab.Races && !weekend, season = season, pager = pager, model = model,
+                onWeekend = { weekend = true }, onWatch = { r, at -> watch(r, at) }, onAbout = { about = true },
+                onDriver = { id, at -> driver = id to at },
+                otherYear = past?.let { if (seePast) newest.year else it.year }, onOtherYear = { seePast = !seePast },
+            )
+        }
         WeekendSheet(
             open = weekend && tab == Tab.Races, round = current, season = season, model = model,
             onClose = { weekend = false; marker = null }, onMarker = { marker = it },

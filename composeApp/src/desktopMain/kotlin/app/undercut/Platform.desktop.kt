@@ -16,6 +16,8 @@ actual fun platformStore(): Store = object : Store {
     override fun write(name: String, text: String) { runCatching { File(dir, name).writeText(text) } }
 }
 
+actual val debugBuild = false
+
 actual val remindersSupported = false
 actual fun scheduleReminder(id: String, reminder: Reminder) {}
 actual fun cancelReminder(id: String) {}
