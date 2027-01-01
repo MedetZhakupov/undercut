@@ -3,5 +3,5 @@ TEAM_ID =
 PRODUCT_NAME = Gridline
 // Permanent once the first build is uploaded to Apple. Nobody sees it in the app or the store.
 PRODUCT_BUNDLE_IDENTIFIER = io.github.medetzhakupov.undercut
-MARKETING_VERSION = 0.1
+MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
