@@ -1,6 +1,7 @@
 package app.undercut.data
 
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -14,6 +15,9 @@ import kotlin.time.Instant
 /** Turns the two open data sources into the app's model. */
 class Repository(private val api: Api) {
     private var season: Season? = null
+
+    /** The drivers of the season that has results. */
+    private val known get() = season?.let { it.last ?: it }?.drivers?.values.orEmpty()
     private val traces = mutableMapOf<String, SpeedTrace?>()
     private val replays = mutableMapOf<String, Replay>()
 
@@ -21,6 +25,28 @@ class Repository(private val api: Api) {
     suspend fun season(savedOnly: Boolean = false): Season = withContext(Dispatchers.Default) {
         Circuits.load()
         val (year, races) = api.schedule(savedOnly = savedOnly)
+        // The data service moves to the new year on 1 January, before that year has a calendar or a result.
+        val before = (year.toInt() - 1).toString()
+        val found = if (races.isEmpty()) past(before, savedOnly) else {
+            val now = build(year, races, savedOnly)
+            if (now.results.isNotEmpty()) now else now.copy(last = try {
+                past(before, savedOnly)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null // The new calendar is still worth showing by itself.
+            })
+        }
+        found.also { season = it }
+    }
+
+    private suspend fun past(year: String, savedOnly: Boolean): Season {
+        val races = api.schedule(year, savedOnly).second
+        if (races.isEmpty()) throw ApiException("The calendar came back empty. Try again in a minute.")
+        return build(year, races, savedOnly)
+    }
+
+    private suspend fun build(year: String, races: List<RaceDto>, savedOnly: Boolean): Season {
         val (results, sprints, colours) = coroutineScope {
             val r = async { api.results(year, savedOnly) }
             val s = async { runCatching { api.sprints(year, savedOnly) }.getOrDefault(emptyList()) }
@@ -64,7 +90,7 @@ class Repository(private val api: Api) {
             val state = when { done -> RoundState.Done; !nextSeen -> { nextSeen = true; RoundState.Next }; else -> RoundState.Later }
             toRound(r, i, state, byRound[n])
         }
-        Season(year, rounds, drivers, teams, scores).also { season = it }
+        return Season(year, rounds, drivers, teams, scores)
     }
 
     private fun toRound(r: RaceDto, index: Int, state: RoundState, result: RaceDto?): Round {
@@ -141,7 +167,7 @@ class Repository(private val api: Api) {
             val u = ((d - dist[j]) / (dist[j + 1] - dist[j]).coerceAtLeast(1e-6)).coerceIn(0.0, 1.0)
             (samples[j].second + (samples[j + 1].second - samples[j].second) * u).toFloat()
         }
-        val who = season?.drivers?.values?.firstOrNull { it.number == lap.number }?.family
+        val who = known.firstOrNull { it.number == lap.number }?.family
             ?: api.drivers(s.sessionKey).firstOrNull { it.number == lap.number }?.lastName ?: "Car ${lap.number}"
         SpeedTrace(kmh, who, lap.duration!!, Circuits.align(round.circuit, kmh)).also { traces[round.key] = it }
     }
@@ -157,7 +183,7 @@ class Repository(private val api: Api) {
             Triple(a.await(), b.await(), c.await())
         }
         val line = runCatching { speedTrace(round)?.line }.getOrNull() ?: round.circuit.line
-        buildReplay(round, season?.drivers?.values.orEmpty(), ofDrivers, laps, stints, line, Instant.parse(s.dateStart)).also { replays[round.key] = it }
+        buildReplay(round, known, ofDrivers, laps, stints, line, Instant.parse(s.dateStart)).also { replays[round.key] = it }
     }
 
     companion object {

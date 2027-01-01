@@ -130,7 +130,7 @@ fun StandingsScreen(visible: Boolean, season: Season, model: AppModel, onDriver:
                 Switch2("Drivers", "Teams", teams, 64.dp) { teams = it }
             }
             T(
-                season.heldAt?.let { "Round $it is left out until you open its result." } ?: "After round $upTo of ${season.rounds.size}",
+                season.heldAt?.let { "Round $it is left out until you open its result." } ?: if (upTo == season.rounds.size) "Final standings, ${season.year}" else "After round $upTo of ${season.rounds.size}",
                 Type.Caption, Ink.quietOnDark, Modifier.padding(start = 20.dp, top = 2.dp, bottom = 6.dp),
             )
             val max = rows[0].points.coerceAtLeast(1.0)

@@ -73,6 +73,9 @@ fun RacesScreen(
     onWatch: (Round, Offset) -> Unit,
     onAbout: () -> Unit,
     onDriver: (String, Offset) -> Unit,
+    /** Between seasons, the year that isn't on screen. */
+    otherYear: String?,
+    onOtherYear: () -> Unit,
 ) {
     val rounds = season.rounds
     val still = LocalReduceMotion.current
@@ -113,11 +116,18 @@ fun RacesScreen(
                 Guard(model.prefs.guard, ink, field, visible) { model.toggleGuard() }
             }
             // Kept clear of the followed driver on the right.
-            val room = if (season.table.any { it.first in model.prefs.following }) 112.dp else 0.dp
+            val room = if (otherYear != null || season.table.any { it.first in model.prefs.following }) 112.dp else 0.dp
             T("Round ${near.number} of ${rounds.size}, ${weekendDates(near.slots.first().start, near.raceStart)}", Type.Data, ink, Modifier.padding(end = room), size = 15.sp, maxLines = 1)
         }
 
-        if (visible) Mine(season, model.prefs.following, ink, field, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars), onDriver)
+        if (visible && otherYear != null) Press(
+            Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 50.dp, end = 20.dp).height(44.dp),
+            label = "See the $otherYear season", onClick = { onOtherYear() },
+        ) {
+            Row(Modifier.offset(y = (-7).dp).height(26.dp).background(ink, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("See $otherYear", Type.Data, field, maxLines = 1)
+            }
+        } else if (visible) Mine(season, model.prefs.following, ink, field, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars), onDriver)
 
         if (visible) Column(
             Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 20.dp, end = 20.dp, bottom = 96.dp),

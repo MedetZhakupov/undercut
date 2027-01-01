@@ -80,6 +80,8 @@ data class Season(
     val results: List<RoundScore>,
     /** The unbroken run of visible results from round 1: what standings are built from. */
     val scores: List<RoundScore> = results,
+    /** The season before, kept at hand until this one has its first result. */
+    val last: Season? = null,
 ) {
     /** Drivers and their points, leader first, from the results the person may see. */
     val table: List<Pair<String, Double>> by lazy {
@@ -107,7 +109,7 @@ data class Season(
         val hidden = seen.filter { it.sealed }.map { it.number }.toSet()
         val open = results.filter { it.round !in hidden }
         val first = hidden.minOrNull() ?: Int.MAX_VALUE
-        return copy(rounds = seen, results = open, scores = open.filter { it.round < first })
+        return copy(rounds = seen, results = open, scores = open.filter { it.round < first }, last = last?.guarded(prefs))
     }
 }
 
