@@ -50,6 +50,10 @@ A race that finishes stays hidden until its result is opened or its replay reach
 - If a session is moved, its reminder moves too, the next time the app is opened with a connection. A reminder for a cancelled race is removed.
 - To see it working out of season: open any result, then tap "Hide again".
 
+## Release
+
+`fastlane ios upload` builds the iPhone app and fills in the App Store page. See [fastlane/SETUP.md](fastlane/SETUP.md).
+
 ## Between seasons
 
 Jolpica moves "current" to the new year on 1 January, before it has a calendar or a result.

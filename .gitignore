@@ -11,3 +11,8 @@ iosApp/*.xcodeproj/xcuserdata/
 xcuserdata/
 iosApp/build/
 iosApp/*.xcodeproj/project.xcworkspace/
+fastlane/.env
+fastlane/report.xml
+fastlane/Preview.html
+*.p8
+build/fastlane/
