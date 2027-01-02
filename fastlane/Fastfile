@@ -1,0 +1,60 @@
+# fastlane ios upload   builds the app and fills in the store page. Sends nothing to review.
+# fastlane ios submit   sends the newest build to App Review.
+# One-time setup is in fastlane/SETUP.md.
+
+APP = "io.github.medetzhakupov.undercut"
+
+def setting(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("#{name} is empty. Fill it in in fastlane/.env, see fastlane/SETUP.md.") if value.empty?
+  value
+end
+
+def app_version
+  File.read(File.expand_path("../iosApp/Configuration/Config.xcconfig", __dir__))[/^MARKETING_VERSION = (\S+)/, 1]
+end
+
+def store_key
+  app_store_connect_api_key(
+    key_id: setting("ASC_KEY_ID"), issuer_id: setting("ASC_ISSUER_ID"),
+    key_filepath: File.expand_path(setting("ASC_KEY_FILE")),
+  )
+end
+
+platform :ios do
+  desc "Build the app, upload it, and fill in the store page. Nothing goes to review."
+  lane :upload do
+    # Checked first, so a missing one doesn't surface after a ten-minute build.
+    contact = {
+      first_name: setting("REVIEW_FIRST_NAME"), last_name: setting("REVIEW_LAST_NAME"),
+      email_address: setting("REVIEW_EMAIL"), phone_number: setting("REVIEW_PHONE"),
+    }
+    key = store_key
+    build = latest_testflight_build_number(api_key: key, app_identifier: APP, version: app_version, initial_build_number: 0) + 1
+    UI.message("Building Gridline #{app_version} (#{build})")
+    build_app(
+      project: "iosApp/iosApp.xcodeproj", scheme: "iosApp", configuration: "Release",
+      export_method: "app-store", output_directory: "build/fastlane",
+      xcargs: "-allowProvisioningUpdates CURRENT_PROJECT_VERSION=#{build}",
+      export_xcargs: "-allowProvisioningUpdates",
+    )
+    upload_to_app_store(
+      api_key: key, app_identifier: APP, app_version: app_version, app_review_information: contact,
+      app_rating_config_path: "./fastlane/age_rating.json", price_tier: 0, overwrite_screenshots: true,
+      submit_for_review: false, automatic_release: false, force: true, run_precheck_before_submit: false,
+    )
+    UI.success("Uploaded. Try build #{build} in TestFlight, then run: fastlane ios submit")
+  end
+
+  desc "Send the newest build to App Review. After approval it waits for you to release it."
+  lane :submit do
+    UI.important("Gridline shows race data from Jolpica and OpenF1. Apple asks you to have the rights to third-party content, or to be otherwise permitted to use it.")
+    UI.user_error!("Not submitted.") unless UI.confirm("Do you confirm that to Apple, and submit Gridline #{app_version} for review?")
+    upload_to_app_store(
+      api_key: store_key, app_identifier: APP, app_version: app_version,
+      skip_binary_upload: true, skip_metadata: true, skip_screenshots: true,
+      submit_for_review: true, automatic_release: false, force: true, run_precheck_before_submit: false,
+      submission_information: { content_rights_contains_third_party_content: true, export_compliance_uses_encryption: false },
+    )
+  end
+end
